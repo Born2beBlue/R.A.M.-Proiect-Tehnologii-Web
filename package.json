@@ -10,9 +10,14 @@
     "dev:server": "npm run dev -w server",
     "dev:client": "npm run dev -w client",
     "test": "npm test -w server",
-    "build": "npm run build -w client"
+    "build": "npm run build -w client",
+    "coverage": "npm run coverage -w server",
+    "e2e": "playwright test"
   },
   "allowScripts": {
     "sqlite3@6.0.1": true
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1"
   }
 }

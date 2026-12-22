@@ -1,0 +1,9 @@
+{
+  "all": true,
+  "src": ["src"],
+  "exclude": ["src/server.js", "src/seed.js", "src/simulator-main.js", "test/**"],
+  "reporter": ["text", "html"],
+  "check-coverage": true,
+  "statements": 70,
+  "branches": 60
+}

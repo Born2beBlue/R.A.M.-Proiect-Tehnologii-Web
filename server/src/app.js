@@ -1,5 +1,7 @@
 import express from "express";
 import { sequelize } from "./db.js";
+import { authRouter, authenticate, requireRole } from "./auth.js";
+import { User } from "./models.js";
 
 export const app = express();
 app.use(express.json({ limit: "100kb" }));
@@ -7,6 +9,22 @@ app.use(express.json({ limit: "100kb" }));
 app.get("/api/health", async (req, res) => {
   await sequelize.authenticate();
   res.json({ status: "ok", database: "ok" });
+});
+
+app.use("/api/auth", authRouter);
+
+app.get("/api/me", authenticate, (req, res) => {
+  const { id, email, role } = req.user;
+  res.json({ id, email, role });
+});
+
+app.get("/api/inspectors", authenticate, requireRole("COORDINATOR"), async (req, res) => {
+  const inspectors = await User.findAll({
+    where: { role: "INSPECTOR" },
+    attributes: ["id", "email"],
+    order: [["id", "ASC"]],
+  });
+  res.json(inspectors);
 });
 
 app.use((req, res) => {

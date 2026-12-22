@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
-import { BrowserRouter, Route, Routes } from "react-router";
+import { BrowserRouter, Link, Route, Routes } from "react-router";
 import { api, setToken } from "./api.js";
 import Login from "./Login.jsx";
 import InspectionList from "./InspectionList.jsx";
 import InspectionPage from "./InspectionPage.jsx";
+import { Assign, NewTemplate, Report } from "./Coordinator.jsx";
 import Inspector from "./offline/Inspector.jsx";
 import { db, isUnsynced } from "./offline/db.js";
 import { sync } from "./offline/sync.js";
@@ -86,11 +87,22 @@ export default function App() {
           </p>
         )}
         {user.role === "INSPECTOR" ? <Inspector userId={user.id} requestSync={requestSync} /> : (
+          <>
+          <nav>
+            <Link to="/">Inspecții</Link>
+            <Link to="/assign">Asignare</Link>
+            <Link to="/templates/new">Șablon nou</Link>
+            <Link to="/report">Raport</Link>
+          </nav>
           <Routes>
             <Route path="/" element={<InspectionList />} />
+            <Route path="/assign" element={<Assign />} />
+            <Route path="/templates/new" element={<NewTemplate />} />
+            <Route path="/report" element={<Report />} />
             <Route path="/inspections/:id" element={<InspectionPage role={user.role} />} />
             <Route path="*" element={<p>Pagina nu există.</p>} />
           </Routes>
+          </>
         )}
       </main>
     </BrowserRouter>

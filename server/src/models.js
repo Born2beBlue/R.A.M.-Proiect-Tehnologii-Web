@@ -40,6 +40,17 @@ export const Answer = sequelize.define(
   { indexes: [{ unique: true, fields: ["inspectionId", "itemId"] }] },
 );
 
+export const SyncOperation = sequelize.define(
+  "SyncOperation",
+  {
+    userId: { type: T.INTEGER, allowNull: false },
+    mutationId: { type: T.UUID, allowNull: false },
+    requestHash: text(),
+    response: { type: T.JSON, allowNull: false },
+  },
+  { indexes: [{ unique: true, fields: ["userId", "mutationId"] }] },
+);
+
 function relate(parent, child, foreignKey, onDelete = "RESTRICT") {
   const key = { name: foreignKey, allowNull: false };
   parent.hasMany(child, { foreignKey: key, onDelete });

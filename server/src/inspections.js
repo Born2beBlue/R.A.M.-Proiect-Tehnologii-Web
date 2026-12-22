@@ -3,6 +3,7 @@ import Joi from "joi";
 import { authenticate, requireRole } from "./auth.js";
 import { Answer, ChecklistTemplate, Inspection, TemplateItem, User } from "./models.js";
 import { canTransition } from "./states.js";
+import { syncInspection } from "./sync.js";
 
 const fail = (res, status, code, message) => res.status(status).json({ error: { code, message } });
 const invalid = (res, error) => fail(res, 400, "INVALID_INPUT", error.details[0].message);
@@ -58,6 +59,8 @@ inspectionsRouter.get("/:id", async (req, res) => {
   });
   return inspection ? res.json(inspection) : notFound(res);
 });
+
+inspectionsRouter.put("/:id", requireRole("INSPECTOR"), syncInspection);
 
 inspectionsRouter.post("/", requireRole("COORDINATOR"), async (req, res) => {
   const { value, error } = assignment.validate(req.body);

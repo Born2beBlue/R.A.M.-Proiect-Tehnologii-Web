@@ -56,3 +56,9 @@ test("returnarea cere motiv, versiune curentă și stare SUBMITTED", async () =>
   await as("coordonator", "post", url).send(body).expect(200);
   await as("coordonator", "post", url).send(body).expect(409);
 });
+
+test("șabloanele cer autentificare și includ întrebările", async () => {
+  await request(app).get("/api/templates").expect(401);
+  const { body } = await as("inspector1", "get", "/api/templates").expect(200);
+  assert.equal(body[0].TemplateItems.length, 3);
+});

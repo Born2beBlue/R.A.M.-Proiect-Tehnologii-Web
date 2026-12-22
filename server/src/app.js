@@ -1,7 +1,7 @@
 import express from "express";
 import { sequelize } from "./db.js";
 import { authRouter, authenticate, requireRole } from "./auth.js";
-import { User } from "./models.js";
+import { ChecklistTemplate, TemplateItem, User } from "./models.js";
 import { inspectionsRouter } from "./inspections.js";
 
 export const app = express();
@@ -27,6 +27,15 @@ app.get("/api/inspectors", authenticate, requireRole("COORDINATOR"), async (req,
     order: [["id", "ASC"]],
   });
   res.json(inspectors);
+});
+
+app.get("/api/templates", authenticate, async (req, res) => {
+  const templates = await ChecklistTemplate.findAll({
+    where: { active: true },
+    include: TemplateItem,
+    order: [["id", "ASC"], [TemplateItem, "position", "ASC"]],
+  });
+  res.json(templates);
 });
 
 app.use((req, res) => {

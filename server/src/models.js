@@ -51,6 +51,17 @@ export const SyncOperation = sequelize.define(
   { indexes: [{ unique: true, fields: ["userId", "mutationId"] }] },
 );
 
+export const ArchiveDelivery = sequelize.define("ArchiveDelivery", {
+  inspectionId: { type: T.UUID, allowNull: false, unique: true },
+  status: text({ defaultValue: "PENDING", validate: { isIn: [["PENDING", "SENDING", "DELIVERED", "FAILED"]] } }),
+  attempts: { type: T.INTEGER, allowNull: false, defaultValue: 0 },
+  nextAttemptAt: { type: T.DATE, allowNull: false, defaultValue: T.NOW },
+  lastError: T.STRING,
+  externalId: T.STRING,
+});
+Inspection.hasOne(ArchiveDelivery, { foreignKey: "inspectionId", onDelete: "CASCADE" });
+ArchiveDelivery.belongsTo(Inspection, { foreignKey: "inspectionId" });
+
 function relate(parent, child, foreignKey, onDelete = "RESTRICT") {
   const key = { name: foreignKey, allowNull: false };
   parent.hasMany(child, { foreignKey: key, onDelete });

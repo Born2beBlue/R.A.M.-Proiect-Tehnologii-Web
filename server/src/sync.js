@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import Joi from "joi";
-import { sequelize } from "./db.js";
+import { writeTransaction } from "./db.js";
 import { Answer, ChecklistTemplate, Inspection, SyncOperation, TemplateItem } from "./models.js";
 import { canTransition } from "./states.js";
 
@@ -119,14 +119,6 @@ async function apply(id, userId, data, transaction) {
   return response;
 }
 
-// Sincronizările se execută pe rând. Valabil cât timp există un singur proces server.
-let queue = Promise.resolve();
-function oneAtATime(task) {
-  const result = queue.then(task);
-  queue = result.catch(() => {});
-  return result;
-}
-
 export async function syncInspection(req, res) {
   const id = Joi.string().guid().validate(req.params.id);
   const { value, error } = body.validate(req.body);
@@ -134,8 +126,7 @@ export async function syncInspection(req, res) {
     return res.status(400).json({ error: { code: "INVALID_INPUT", message: (error ?? id.error).message } });
   }
   try {
-    const response = await oneAtATime(() =>
-      sequelize.transaction((t) => apply(id.value.toLowerCase(), req.user.id, value, t)));
+    const response = await writeTransaction((t) => apply(id.value.toLowerCase(), req.user.id, value, t));
     res.json(response);
   } catch (failure) {
     if (!(failure instanceof SyncError)) throw failure;

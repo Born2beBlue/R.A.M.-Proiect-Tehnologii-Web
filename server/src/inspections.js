@@ -1,7 +1,8 @@
 import { Router } from "express";
 import Joi from "joi";
 import { authenticate, requireRole } from "./auth.js";
-import { Answer, ChecklistTemplate, Inspection, TemplateItem, User } from "./models.js";
+import { writeTransaction } from "./db.js";
+import { Answer, ArchiveDelivery, ChecklistTemplate, Inspection, TemplateItem, User } from "./models.js";
 import { canTransition } from "./states.js";
 import { syncInspection } from "./sync.js";
 
@@ -54,7 +55,7 @@ inspectionsRouter.get("/", async (req, res) => {
 inspectionsRouter.get("/:id", async (req, res) => {
   const inspection = await Inspection.findOne({
     where: { id: req.params.id, ...scope(req.user) },
-    include: [Answer, { model: ChecklistTemplate, include: TemplateItem }],
+    include: [Answer, ArchiveDelivery, { model: ChecklistTemplate, include: TemplateItem }],
     order: [[ChecklistTemplate, TemplateItem, "position", "ASC"]],
   });
   return inspection ? res.json(inspection) : notFound(res);
@@ -82,10 +83,26 @@ inspectionsRouter.post("/:id/review", requireRole("COORDINATOR"), async (req, re
     return fail(res, 409, "INVALID_TRANSITION", "Starea curentă nu permite această decizie.");
   }
   // Condiția pe versiune și stare face verificarea și scrierea într-un singur pas.
-  const [changed] = await Inspection.update(
-    { status: value.decision, returnReason: value.reason ?? null, version: value.version + 1 },
-    { where: { id: inspection.id, version: value.version, status: "SUBMITTED" } },
-  );
+  const changed = await writeTransaction(async (transaction) => {
+    const [count] = await Inspection.update(
+      { status: value.decision, returnReason: value.reason ?? null, version: value.version + 1 },
+      { where: { id: inspection.id, version: value.version, status: "SUBMITTED" }, transaction },
+    );
+    // Aprobarea și intrarea în coada de arhivare reușesc sau eșuează împreună.
+    if (count && value.decision === "APPROVED") {
+      await ArchiveDelivery.create({ inspectionId: inspection.id }, { transaction });
+    }
+    return count;
+  });
   if (!changed) return fail(res, 409, "VERSION_CONFLICT", "Inspecția s-a modificat între timp.");
   res.json(await inspection.reload());
+});
+
+inspectionsRouter.post("/:id/archive-retry", requireRole("COORDINATOR"), async (req, res) => {
+  const [changed] = await ArchiveDelivery.update(
+    { status: "PENDING", attempts: 0, nextAttemptAt: new Date(), lastError: null },
+    { where: { inspectionId: req.params.id, status: "FAILED" } },
+  );
+  if (!changed) return fail(res, 409, "INVALID_STATE", "Nu există o trimitere eșuată.");
+  res.status(202).json({ status: "PENDING" });
 });

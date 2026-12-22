@@ -4,6 +4,8 @@ import { api } from "./api.js";
 import { useLoad } from "./useLoad.js";
 import { statuses } from "./statuses.js";
 
+const archiveStatuses = { PENDING: "în așteptare", SENDING: "se trimite", DELIVERED: "livrată", FAILED: "eșuată" };
+
 export default function InspectionPage({ role }) {
   const { id } = useParams();
   const { data, error, reload } = useLoad(`/inspections/${id}`);
@@ -82,6 +84,17 @@ function InspectionForm({ inspection, role, reload }) {
           </label>
         );
       })}
+      {role === "COORDINATOR" && inspection.ArchiveDelivery && (
+        <p>
+          Arhivare: {archiveStatuses[inspection.ArchiveDelivery.status]}, {inspection.ArchiveDelivery.attempts} încercări.{" "}
+          <button type="button" onClick={reload}>Actualizează</button>
+          {inspection.ArchiveDelivery.status === "FAILED" && (
+            <button type="button" disabled={busy} onClick={() => send(`/inspections/${inspection.id}/archive-retry`, "POST")}>
+              Reîncearcă arhivarea
+            </button>
+          )}
+        </p>
+      )}
       {message && <p role="alert">{message} <button type="button" onClick={reload}>Reîncarcă datele</button></p>}
       {canEdit && (
         <nav>

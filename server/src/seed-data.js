@@ -3,7 +3,7 @@ import { ChecklistTemplate, Inspection, TemplateItem, User } from "./models.js";
 import { hashPassword } from "./password.js";
 
 // Șterge toate datele. Doar pentru dezvoltare și teste.
-export async function seed(password = "Demo-parola-2026") {
+export async function seed(password = "Demo-parola-2026", count = 30) {
   await sequelize.sync({ force: true });
   const passwordHash = await hashPassword(password);
   const [, ...inspectors] = await User.bulkCreate(
@@ -21,7 +21,7 @@ export async function seed(password = "Demo-parola-2026") {
       })),
   );
   await Inspection.bulkCreate(
-    Array.from({ length: 30 }, (_, i) => ({
+    Array.from({ length: count }, (_, i) => ({
       site: `Clădirea ${i + 1}`,
       inspectorId: inspectors[i % 2].id,
       templateId: template.id,
